@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Problem Solving: The Bridge Challenge</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and ReactDOM CDNs -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono {
+            font-family: 'JetBrains+Mono', monospace;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Custom SVG Icon Components for reliability in single HTML
+        const IconTimer = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const IconTrophy = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        );
+        const IconLightbulb = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        );
+        const IconUsers = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        );
+        const IconArrowRight = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        );
+        const IconRefresh = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+        );
+        const IconAnchor = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="13" r="1"/></svg>
+        );
+        const IconWeight = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10h10l2 11H5L7 10Z"/><path d="M12 7V3"/><path d="M9 3h6"/></svg>
+        );
+
+        const App = () => {
+            const [activeStep, setActiveStep] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(600);
+            const [timerRunning, setTimerRunning] = useState(false);
+
+            const steps = [
+                {
+                    title: "The Mission",
+                    icon: <IconAnchor />,
+                    content: "Design and build a bridge that spans a 20cm gap between two desks. Your goal is to support the maximum weight possible using only structural integrity.",
+                    requirements: [
+                        "Gap distance: 20cm (fixed)",
+                        "Materials: 6 Bond paper sheets",
+                        "NO tape, glue, or staples",
+                        "The bridge must be 'free-standing'"
+                    ]
+                },
+                {
+                    title: "The Weights",
+                    icon: <IconWeight />,
+                    content: "You have specific units of mass to test your bridge strength. Balance them carefully!",
+                    requirements: [
+                        "1 Boliviano Coins (~7g each)",
+                        "50g Calibration Weights",
+                        "100g Calibration Weights",
+                        "Pro-tip: Center the weight over the strongest part of your design."
+                    ]
+                },
+                {
+                    title: "Round 1: Build",
+                    icon: <IconUsers />,
+                    content: "Collaborate with your team. Discuss a plan for 2 minutes, then start building. Focus on folding and friction.",
+                    requirements: [
+                        "Plan: 2 Minutes (No touching paper)",
+                        "Build: 10 Minutes",
+                        "Test: Add weights until failure",
+                        "Record: Highest mass held successfully"
+                    ]
+                },
+                {
+                    title: "Evaluate & Iterate",
+                    icon: <IconRefresh />,
+                    content: "Analyze why your bridge failed. Did it bend? Did it slide? Look at other teams' designs. How can you improve the 'shape' of your material?",
+                    requirements: [
+                        "Identify the 'failure point'",
+                        "Discuss folding techniques (Tubes vs Triangles)",
+                        "Plan your modifications",
+                        "Aim for higher efficiency"
+                    ]
+                },
+                {
+                    title: "Round 2: Optimize",
+                    icon: <IconTrophy />,
+                    content: "Take everything you learned and build the ultimate version. Can you hold 2x the weight of Round 1?",
+                    requirements: [
+                        "Refined structure based on testing",
+                        "Careful weight placement",
+                        "Final competition",
+                        "Clean up your station after testing"
+                    ]
+                }
+            ];
+
+            useEffect(() => {
+                let timer;
+                if (timerRunning && timeLeft > 0) {
+                    timer = setInterval(() => {
+                        setTimeLeft(prev => prev - 1);
+                    }, 1000);
+                } else if (timeLeft === 0) {
+                    setTimerRunning(false);
+                }
+                return () => clearInterval(timer);
+            }, [timerRunning, timeLeft]);
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 font-sans text-slate-800">
+                    <div className="max-w-4xl mx-auto">
+                        {/* Header */}
+                        <header className="flex flex-col md:flex-row justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                            <div>
+                                <h1 className="text-3xl font-bold text-indigo-600 mb-1">Problem Solving: The Bridge</h1>
+                                <p className="text-slate-500 italic">Alternative to Foil Boats — Class 1sA</p>
+                            </div>
+                            <div className="mt-4 md:mt-0 flex flex-col items-center bg-slate-900 text-white p-4 rounded-xl min-w-[140px]">
+                                <div className="flex items-center gap-2 text-xs uppercase tracking-wider mb-1 opacity-70 font-bold">
+                                    <IconTimer /> Time Remaining
+                                </div>
+                                <div className={`text-3xl font-mono font-bold ${timeLeft < 60 ? 'text-red-400 animate-pulse' : ''}`}>
+                                    {formatTime(timeLeft)}
+                                </div>
+                                <div className="flex gap-2 mt-2">
+                                    <button 
+                                        onClick={() => setTimerRunning(!timerRunning)}
+                                        className="bg-indigo-500 hover:bg-indigo-400 px-3 py-1 rounded text-xs transition-colors"
+                                    >
+                                        {timerRunning ? 'Pause' : 'Start'}
+                                    </button>
+                                    <button 
+                                        onClick={() => {setTimerRunning(false); setTimeLeft(600);}}
+                                        className="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-xs transition-colors"
+                                    >
+                                        Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </header>
+
+                        {/* Navigation Tabs */}
+                        <div className="flex overflow-x-auto gap-2 mb-6 pb-2 no-scrollbar">
+                            {steps.map((step, index) => (
+                                <button
+                                    key={index}
+                                    onClick={() => setActiveStep(index)}
+                                    className={`flex items-center gap-2 px-4 py-2 rounded-full whitespace-nowrap transition-all ${
+                                        activeStep === index 
+                                        ? 'bg-indigo-600 text-white shadow-md scale-105' 
+                                        : 'bg-white text-slate-600 hover:bg-slate-100'
+                                    }`}
+                                >
+                                    <div className="w-5 h-5">{step.icon}</div>
+                                    <span className="font-medium">{step.title}</span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Content Area */}
+                        <main className="bg-white rounded-3xl p-8 shadow-lg border border-slate-100 min-h-[400px] transition-all">
+                            <div className="flex items-start gap-4 mb-6">
+                                <div className="p-3 bg-indigo-100 text-indigo-600 rounded-2xl">
+                                    {steps[activeStep].icon}
+                                </div>
+                                <h2 className="text-4xl font-bold tracking-tight">{steps[activeStep].title}</h2>
+                            </div>
+
+                            <p className="text-xl leading-relaxed text-slate-600 mb-8 border-l-4 border-indigo-200 pl-6">
+                                {steps[activeStep].content}
+                            </p>
+
+                            <div className="grid md:grid-cols-2 gap-6">
+                                <div className="bg-slate-50 p-6 rounded-2xl">
+                                    <h3 className="text-sm uppercase tracking-widest font-bold text-slate-400 mb-4 flex items-center gap-2">
+                                        <div className="w-4 h-4 text-amber-500"><IconLightbulb /></div> Key Guidelines
+                                    </h3>
+                                    <ul className="space-y-3">
+                                        {steps[activeStep].requirements.map((req, i) => (
+                                            <li key={i} className="flex items-start gap-3 text-lg font-medium">
+                                                <div className="mt-1.5 w-2 h-2 rounded-full bg-indigo-400 shrink-0" />
+                                                {req}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                <div className="flex flex-col justify-center items-center p-6 border-2 border-dashed border-slate-200 rounded-2xl">
+                                    <p className="text-slate-400 text-sm mb-4 font-medium uppercase tracking-widest">Ready to move on?</p>
+                                    {activeStep < steps.length - 1 ? (
+                                        <button 
+                                            onClick={() => setActiveStep(activeStep + 1)}
+                                            className="group flex items-center gap-3 bg-indigo-600 text-white px-8 py-4 rounded-2xl font-bold text-xl hover:bg-indigo-700 transition-all shadow-lg hover:shadow-indigo-200"
+                                        >
+                                            Next Stage <div className="group-hover:translate-x-1 transition-transform"><IconArrowRight /></div>
+                                        </button>
+                                    ) : (
+                                        <div className="text-center">
+                                            <p className="text-2xl font-bold text-indigo-600">Great Job Team!</p>
+                                            <p className="text-slate-500">Record your results in your Activity Guide.</p>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </main>
+
+                        {/* Footer/Reflection */}
+                        <footer className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
+                                <h4 className="font-bold text-amber-800 text-sm flex items-center gap-1 mb-1">
+                                    <div className="w-4 h-4"><IconLightbulb /></div> Define
+                                </h4>
+                                <p className="text-xs text-amber-700">What is the problem? What are the constraints?</p>
+                            </div>
+                            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                <h4 className="font-bold text-blue-800 text-sm flex items-center gap-1 mb-1">
+                                    <div className="w-4 h-4"><IconRefresh /></div> Reflect
+                                </h4>
+                                <p className="text-xs text-blue-700">What worked? What would you change next time?</p>
+                            </div>
+                            <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                                <h4 className="font-bold text-emerald-800 text-sm flex items-center gap-1 mb-1">
+                                    <div className="w-4 h-4"><IconTrophy /></div> Result
+                                </h4>
+                                <p className="text-xs text-emerald-700">How much mass did your best iteration hold?</p>
+                            </div>
+                        </footer>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
